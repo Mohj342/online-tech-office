@@ -118,7 +118,11 @@
       if (type === 'select') { i = el('select'); opts.forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; i.appendChild(op); }); }
       else if (type === 'textarea') { i = el('textarea'); i.rows = 4; }
       else { i = el('input'); i.type = type; }
-      i.name = name; if (req) i.required = true; w.appendChild(i); f.appendChild(w); return i;
+      i.name = name; if (req) i.required = true;
+      var limits = { title: [3, 120], description: [10, 3000], city: [2, 80], seller_name: [2, 80], phone: [6, 30] };
+      if (limits[name]) { i.minLength = limits[name][0]; i.maxLength = limits[name][1]; }
+      if (name === 'price') { i.min = '0'; i.step = 'any'; }
+      w.appendChild(i); f.appendChild(w); return i;
     }
     inp('kind', 'النوع', 'select', 1, Object.keys(KINDS).map(function (k) { return [k, KINDS[k]]; }));
     inp('category', 'القسم', 'select', 1, Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }));
@@ -142,7 +146,11 @@
           price: e2.price.value ? Number(e2.price.value) : null, currency: e2.currency.value, city: e2.city.value.trim(), seller_name: e2.seller_name.value.trim(),
           phone: e2.phone.value.trim(), show_phone: cb.checked, public_images: pub, consent: true, source: 'office', status: 'published' }, tk);
         ctx.reload();
-      } catch (err) { go.disabled = false; ctx.note('تعذّر نشر الإعلان. تأكد من الحقول وحاول مجددًا.', 'err'); }
+      } catch (err) {
+        go.disabled = false;
+        var detail = err && err.message ? String(err.message).slice(0, 220) : '';
+        ctx.note(detail ? 'فشل حفظ الإعلان: ' + detail : 'فشل حفظ الإعلان. راجع البيانات وحاول مجددًا.', 'err');
+      }
     });
     d.appendChild(f); return d;
   }
