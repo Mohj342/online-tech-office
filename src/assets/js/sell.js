@@ -89,6 +89,13 @@
     if (form.elements.website && form.elements.website.value) return;
     if (Date.now() - last < 20000) { show('انتظر قليلًا ثم أعد المحاولة.', false); return; }
     if (!form.checkValidity()) { form.reportValidity(); return; }
+    var title = form.elements.title.value.trim(), description = form.elements.description.value.trim();
+    if (title.length < 3 || title.length > 120) { show('عنوان الإعلان يجب أن يكون بين 3 و120 حرفًا.', false); form.elements.title.focus(); return; }
+    if (description.length < 10 || description.length > 3000) { show('الوصف يجب أن يكون بين 10 و3000 حرف.', false); form.elements.description.focus(); return; }
+    if (form.elements.price.value.trim()) {
+      var enteredPrice = Number(form.elements.price.value.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }));
+      if (!Number.isFinite(enteredPrice) || enteredPrice < 0) { show('أدخل سعرًا صحيحًا يساوي صفرًا أو أكثر.', false); form.elements.price.focus(); return; }
+    }
     if (!photos.length) { show('أضف صورة واحدة على الأقل. الإعلان بالصور أسرع بيعًا.', false); return; }
     var f = form.elements, id = (crypto.randomUUID ? crypto.randomUUID() : null);
     if (!id) { show('متصفحك قديم، حدّثه أو تواصل معنا عبر واتساب.', false); return; }
@@ -116,7 +123,8 @@
       box.scrollIntoView({ block: 'start' });
     } catch (err) {
       btn.disabled = false; btn.textContent = label;
-      show('تعذّر إرسال الإعلان الآن. تأكد من الاتصال وحاول مرة أخرى، أو أرسله لنا عبر واتساب.', false);
+      var detail = err && err.message ? String(err.message).slice(0, 220) : '';
+      show(detail ? 'فشل إرسال الإعلان: ' + detail : 'تعذّر إرسال الإعلان الآن. تحقق من الاتصال وحاول مرة أخرى.', false);
     }
   });
 })();
