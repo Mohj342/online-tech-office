@@ -148,8 +148,8 @@
         ctx.reload();
       } catch (err) {
         go.disabled = false;
-        var detail = err && err.message ? String(err.message).slice(0, 220) : '';
-        ctx.note(detail ? 'فشل حفظ الإعلان: ' + detail : 'فشل حفظ الإعلان. راجع البيانات وحاول مجددًا.', 'err');
+        console.error('[admin-market] listing publish failed', err);
+        ctx.note('فشل حفظ الإعلان. راجع البيانات أو حاول لاحقًا.', 'err');
       }
     });
     d.appendChild(f); return d;
