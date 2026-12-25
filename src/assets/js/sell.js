@@ -3,7 +3,7 @@
   var form = document.getElementById('sellForm');
   if (!form) return;
   var M = window.OTMarket, el = M.el;
-  var MAX = 8, MIN_SIDE = 480, list = document.getElementById('photoList'), input = document.getElementById('photoInput');
+  var MAX = 8, list = document.getElementById('photoList'), input = document.getElementById('photoInput');
   var msg = form.querySelector('.form-msg'), btn = form.querySelector('button[type="submit"]'), label = btn.textContent;
   var photos = []; // {blob, w, h, hash, warn[], thumb}
   var last = 0;
@@ -51,8 +51,8 @@
       if (!/^image\//.test(f.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)) { show('«' + f.name + '» ليس صورة.', false); continue; }
       try {
         var img = await loadImg(f);
-        if (Math.min(img.width, img.height) < MIN_SIDE) { show('الصورة «' + f.name + '» صغيرة جدًا. التقط صورة أوضح (أقل من ' + MIN_SIDE + ' بكسل).', false); continue; }
         var a = analyse(img), warn = [];
+        if (Math.min(img.width, img.height) < 480) warn.push('lowres');
         if (photos.some(function (p) { return ham(p.hash, a.hash) <= 4; })) { show('الصورة «' + f.name + '» مكررة، تم تجاهلها.', false); continue; }
         if (a.sharp < 40) warn.push('blur');
         if (a.mean < 45) warn.push('dark');
@@ -65,7 +65,7 @@
     render();
   }
 
-  var WARN = { blur: 'الصورة غير واضحة، يفضّل إعادة التصوير', dark: 'الصورة مظلمة، صوّر في إضاءة أفضل', bright: 'الصورة شديدة الإضاءة' };
+  var WARN = { lowres: 'دقة الصورة منخفضة وقد لا تظهر بوضوح عند التكبير', blur: 'الصورة غير واضحة، يفضّل إعادة التصوير', dark: 'الصورة مظلمة، صوّر في إضاءة أفضل', bright: 'الصورة شديدة الإضاءة' };
   function render() {
     list.textContent = '';
     photos.forEach(function (p, i) {
