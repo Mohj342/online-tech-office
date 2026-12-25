@@ -123,8 +123,8 @@
       box.scrollIntoView({ block: 'start' });
     } catch (err) {
       btn.disabled = false; btn.textContent = label;
-      var detail = err && err.message ? String(err.message).slice(0, 220) : '';
-      show(detail ? 'فشل إرسال الإعلان: ' + detail : 'تعذّر إرسال الإعلان الآن. تحقق من الاتصال وحاول مرة أخرى.', false);
+      console.error('[sell] listing submission failed', err);
+      show('تعذّر إرسال الإعلان الآن. تحقق من الاتصال وحاول مرة أخرى.', false);
     }
   });
 })();
