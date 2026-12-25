@@ -4,11 +4,11 @@
   var ST = { pending: 'قيد المراجعة', published: 'منشور', rejected: 'مرفوض', sold: 'مباع', archived: 'مؤرشف' };
   var CATS = { cars: 'سيارات ومركبات', realestate: 'عقارات وأراضي', furniture: 'أثاث ومفروشات', electronics: 'إلكترونيات وجوالات', appliances: 'أجهزة كهربائية ومنزلية', fashion: 'ملابس وأزياء', equipment: 'معدات وأدوات', animals: 'حيوانات ومواشي', other: 'أخرى' };
   var KINDS = { sale: 'للبيع', rent: 'للإيجار', wanted: 'مطلوب' };
-  var WARN = { blur: 'غير واضحة', dark: 'مظلمة', bright: 'شديدة الإضاءة' };
+  var WARN = { lowres: 'دقتها منخفضة', blur: 'غير واضحة', dark: 'مظلمة', bright: 'شديدة الإضاءة' };
   var filter = 'pending';
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function fmt(iso) { try { return new Date(iso).toLocaleDateString('ar-u-nu-latn', { dateStyle: 'medium' }); } catch (e) { return ''; } }
+  function fmt(iso) { try { return new Date(iso).toLocaleString('ar-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } }
   function uid() { return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
   function waLink(l, text) {
     var p = String(l.phone || '').replace(/\D/g, '');
@@ -129,14 +129,28 @@
     inp('title', 'العنوان', 'text', 1); inp('description', 'الوصف', 'textarea', 1);
     inp('price', 'السعر (اختياري)', 'number'); inp('currency', 'العملة', 'select', 1, [['YER', 'ريال يمني'], ['SAR', 'ريال سعودي'], ['USD', 'دولار']]);
     inp('city', 'المدينة', 'text', 1).value = 'ذمار'; inp('seller_name', 'اسم صاحب الإعلان', 'text', 1); inp('phone', 'رقم صاحب الإعلان', 'tel', 1);
-    var files = inp('photos', 'الصور (حتى 8)', 'file', 0); files.multiple = true; files.accept = 'image/*';
+    var files = inp('photos', 'الصور (حتى 8)', 'file', 0); files.multiple = true; files.accept = 'image/jpeg,image/png,image/webp';
+    var preview = el('div', 'ad-thumbs'); f.appendChild(preview);
+    files.addEventListener('change', function () {
+      preview.textContent = '';
+      var chosen = Array.prototype.slice.call(files.files || []);
+      if (chosen.length > 8) { ctx.note('الحد الأقصى 8 صور. اختر الصور مجددًا بعد تقليل العدد.', 'err'); files.value = ''; return; }
+      chosen.forEach(function (file) {
+        if (!/^image\\/(jpeg|png|webp)$/i.test(file.type)) { ctx.note('يسمح بصور JPG وPNG وWebP فقط.', 'err'); return; }
+        var u = URL.createObjectURL(file), im = el('img'); im.src = u; im.alt = file.name;
+        im.addEventListener('load', function () { URL.revokeObjectURL(u); });
+        preview.appendChild(im);
+      });
+    });
     var sp = el('label', 'check'); var cb = el('input'); cb.type = 'checkbox'; cb.name = 'show_phone'; cb.checked = true; sp.appendChild(cb); sp.appendChild(el('span', null, ' إظهار الرقم في الإعلان')); f.appendChild(sp);
     var go = el('button', 'btn btn-primary', 'نشر الإعلان'); go.type = 'submit'; f.appendChild(go);
     f.addEventListener('submit', async function (e) {
       e.preventDefault(); if (!f.checkValidity()) { f.reportValidity(); return; }
       go.disabled = true;
       try {
-        var tk = await ctx.token(), id = uid(), pub = [], list = Array.prototype.slice.call(files.files, 0, 8);
+        var tk = await ctx.token(), id = uid(), pub = [], list = Array.prototype.slice.call(files.files || []);
+        if (list.length > 8) throw new Error('max_photos');
+        if (list.some(function (file) { return !/^image\\/(jpeg|png|webp)$/i.test(file.type); })) throw new Error('invalid_photo');
         for (var i = 0; i < list.length; i++) {
           var p = 'listings/' + id + '/' + (i + 1) + '.jpg';
           await OTAPI.uploadAuth('site-media', p, await compress(list[i]), 'image/jpeg', tk); pub.push({ path: p });
@@ -149,7 +163,7 @@
       } catch (err) {
         go.disabled = false;
         console.error('[admin-market] listing publish failed', err);
-        ctx.note('فشل حفظ الإعلان. راجع البيانات أو حاول لاحقًا.', 'err');
+        ctx.note(err.message === 'max_photos' ? 'الحد الأقصى 8 صور.' : err.message === 'invalid_photo' ? 'يسمح بصور JPG وPNG وWebP فقط.' : 'فشل حفظ الإعلان. راجع البيانات أو حاول لاحقًا.', 'err');
       }
     });
     d.appendChild(f); return d;
